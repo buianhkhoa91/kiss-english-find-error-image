@@ -77,17 +77,20 @@ async function fetchImageAsDataUri(url) {
   return `data:${ct};base64,${buf.toString('base64')}`;
 }
 
+const CANVAS_WIDTH = 1080;
+const CANVAS_HEIGHT = 750;
+
 async function renderImage(input) {
   const bgDataUri = await fetchImageAsDataUri(input.background_url);
   const browser = await getBrowser();
   const page = await browser.newPage();
   try {
-    await page.setViewport({ width: 1000, height: 1000, deviceScaleFactor: 1 });
+    await page.setViewport({ width: CANVAS_WIDTH, height: CANVAS_HEIGHT, deviceScaleFactor: 1 });
     const html = fillTemplate({ ...input, background_url: bgDataUri });
     await page.setContent(html, { waitUntil: 'load', timeout: 20000 });
     const buffer = await page.screenshot({
       type: 'png',
-      clip: { x: 0, y: 0, width: 1000, height: 1000 },
+      clip: { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
       omitBackground: false,
     });
     return buffer;
@@ -139,7 +142,7 @@ app.post('/render', async (req, res) => {
     const filename = `${id}.png`;
     fs.writeFileSync(path.join(TMP_DIR, filename), buf);
     const url = `${publicBaseUrl(req)}/i/${filename}`;
-    res.json({ image_url: url, id, width: 1000, height: 1000 });
+    res.json({ image_url: url, id, width: CANVAS_WIDTH, height: CANVAS_HEIGHT });
   } catch (err) {
     console.error('render error', err);
     res.status(500).json({ error: 'render_failed', message: err.message });
